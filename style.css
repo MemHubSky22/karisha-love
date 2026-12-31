@@ -1,0 +1,53 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+html,body{margin:0; width:100%;height:100%;overflow:hidden;background:#08050d}
+body{font-family:Georgia,'Times New Roman',serif;-webkit-tap-highlight-color:transparent}
+#experience{position:relative;isolation:isolate;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#08050d}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#wish{position:absolute;z-index:2;left:0;right:0;top:65.4%;padding:0 15px;text-align:center;pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity 1.5s ease,transform 1.5s ease}
+#wish.show{opacity:1;transform:none}
+.greeting{font-size:clamp(21px,5.9vw,39px);line-height:1.36;color:#fff3dd;letter-spacing:-.035em;font-weight:400;text-shadow:0 0 20px #fcae7170,0 2px 14px #100710;white-space:normal}
+.greeting span{display:block;margin-top:.27em;color:#ffb8d2;font-size:.89em;font-style:italic;letter-spacing:-.025em}
+.tiny-heart{font-family:Georgia,serif;font-size:21px;color:#ffb1cd;text-shadow:0 0 18px #ff669a;margin-top:14px}
+#replay{position:absolute;z-index:3;bottom:max(17px,calc(env(safe-area-inset-bottom) + 14px));left:50%;transform:translateX(-50%);font:500 12px/1.2 system-ui,sans-serif;letter-spacing:.03em;border:1px solid #f9d4ae42;color:#fff0dbb8;background:#17101e73;padding:10px 17px;border-radius:50px;backdrop-filter:blur(8px);cursor:pointer;opacity:0;transition:opacity .8s;color-scheme:dark;white-space:nowrap}
+#replay.show{opacity:1}#replay span{font-size:15px;vertical-align:-1px;margin-right:3px}
+#replay:focus-visible{outline:2px solid #ffc6e0;outline-offset:4px}
+[hidden]{display:none!important}
+@media(max-height:500px) and (orientation:landscape){#wish{top:66%;padding:0 10px}.greeting{font-size:clamp(14px,4.8vh,22px)}.greeting span{margin-top:.1em}.tiny-heart{display:none}#replay{bottom:6px;padding:5px 12px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){#wish,#replay{transition:none}}
+
+/* A fictional, focused terminal rather than a conventional greeting card. */
+#experience::after{content:"";position:absolute;z-index:4;inset:8px;border:1px solid #d699c21a;border-radius:12px;pointer-events:none}
+.terminal-header{position:absolute;z-index:1;top:max(16px,calc(env(safe-area-inset-top) + 12px));left:50%;transform:translateX(-50%);width:min(calc(100% - 42px),640px);font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;color:#a498b2;user-select:none}
+.terminal-bar{display:flex;align-items:center;border:1px solid #c4a0ce28;padding:11px 13px;border-radius:8px 8px 0 0;background:#16101bd9;gap:10px}
+.terminal-mark{color:#ef95c2;font-size:14px;font-weight:600}.state{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:10px;color:#b5d3be}.state i{height:6px;width:6px;border-radius:50%;background:#a6e7bb;box-shadow:0 0 8px #8fe7a8}.state.done i{background:#f5c789;box-shadow:0 0 8px #ffce81}.state.done{color:#eecda8}
+.prompt{padding:11px 13px;min-height:40px;border:1px solid #c4a0ce20;border-top:none;border-radius:0 0 8px 8px;background:#08060be0;color:#efd4e9}
+.muted{color:#839e99}
+.cursor{display:inline-block;width:7px;height:1em;vertical-align:-2px;background:#ed9ec9;margin-left:3px;animation:blink 1.2s steps(2,start) infinite}
+@keyframes blink{0%,46%{opacity:1}47%,100%{opacity:0}}
+.command{position:absolute;z-index:1;bottom:max(8%,calc(env(safe-area-inset-bottom) + 22px));left:50%;width:min(calc(100% - 42px),640px);transform:translateX(-50%);border:1px solid #c4a0ce26;background:#08060bd9;padding:13px 14px;border-radius:7px;font:clamp(11px,3.35vw,15px)/1.45 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;color:#ffd6ee;transition:opacity .65s;white-space:nowrap;overflow:hidden}.command.hide{opacity:0}
+.prompt-symbol,.output-marker span{color:#91d6b8}.output-marker{font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b4a7c0;margin-bottom:15px;letter-spacing:.01em}
+#wish{top:61.5%}
+.greeting{font:500 clamp(17px,4.7vw,31px)/1.56 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;letter-spacing:-.055em;color:#fff2da;text-shadow:0 0 20px #f6be6b7d}
+.greeting span{font-size:1em;font-style:normal;letter-spacing:-.055em;margin-top:1px}
+.tiny-heart{margin-top:9px}
+#replay{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;bottom:max(25px,calc(env(safe-area-inset-bottom) + 20px))}
+@media(max-width:500px){.terminal-header,.command{width:calc(100% - 34px)}.terminal-bar{padding:9px 10px}.prompt{padding:9px 10px}.command{padding:11px 10px}.output-marker{margin-bottom:10px}}
+@media(max-height:500px) and (orientation:landscape){.terminal-header{top:12px;max-width:400px}.terminal-bar{display:none}.prompt{min-height:0;border:1px solid #c4a0ce20;border-radius:5px;padding:5px 9px}.command{bottom:17px;max-width:400px;padding:4px 8px;font-size:10px}#wish{top:60%}.output-marker{font-size:9px;margin-bottom:0}.greeting{font-size:clamp(13px,4.4vh,21px);line-height:1.25;}#replay{bottom:13px}}
+@media(prefers-reduced-motion:reduce){.cursor{animation:none}}
+/* The compiler reports actual completed destinations in the particle engine. */
+.command{padding:12px 14px 11px;bottom:max(6.2%,calc(env(safe-area-inset-bottom) + 22px));white-space:normal}
+.command-line{height:1.5em;white-space:nowrap;overflow:hidden;color:#ffd4eb}
+.compile-line{margin-top:10px;display:flex;align-items:center;justify-content:space-between;font-size:10px;letter-spacing:.03em;color:#9fa6b8;gap:12px}
+#counter{font-variant-numeric:tabular-nums;color:#ffc4df}
+.compile-track{height:2px;background:#dba6d528;border-radius:4px;overflow:hidden;margin-top:7px}
+#compile-progress{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#8aded1,#df70b8,#ffc0d9);box-shadow:0 0 9px #ff82ba}
+.command.hide{pointer-events:none}
+.prompt{box-shadow:0 10px 40px #180b1a30}
+#wish{top:61.5%;transition:none;opacity:1;transform:none}
+.greeting #greeting-one,.greeting #greeting-two{min-height:1.5em;line-height:1.52}
+.greeting #greeting-two{color:#ffb8d2}
+#final-heart{opacity:0;transition:opacity .6s}
+#final-heart.reveal{opacity:1}
+.output-marker{color:#c8b4c9}
+@media(max-height:500px) and (orientation:landscape){.command{padding:5px 9px;bottom:13px}.compile-line{margin-top:3px;font-size:8px}.compile-track{margin-top:3px}#wish{top:59%}}
