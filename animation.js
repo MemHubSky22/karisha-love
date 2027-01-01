@@ -32,7 +32,7 @@
   const palette=[
     '#49102d','#74163f','#a51d58','#cb286e','#e34b8c','#ff71ad','#ff9fc9','#ffd0e3','#fff0ef',
     '#453646','#774538','#a16f4f','#cf985e','#f3ba70','#ffe0aa','#fff3d4',
-    '#789c99','#a9e0cb','#be9bdf'
+    '#789c99','#a9e0cb','#be9bdf','#542d49','#9b6686','#dc97ba','#ffc3dd','#ffd9e8','#fff0f5','#ba7fa5','#f1b3d3'
   ];
   const paletteRGB=palette.map(s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)]);
   const codeChars='01{}[]<>/+=*#;:~✦';
@@ -143,38 +143,182 @@
       size:j%4===0?8:6,alpha:.95,order:.92+Math.floor(j/8)*.01,core:true,kind:'star'});
   }
 
-  const N=Math.max(rose.length,heart.length,tree.length);
+  // A four-layer, hand-drawn miniature. Every limb has its own moving transform,
+  // and the outline is compiled into the same persistent glyph pool as the tree.
+  const hugLayers=[
+    {id:'right',shapes:[
+      ['M 18 -153 C 21 -200 49 -221 91 -215 C 133 -213 152 -183 153 -147 C 154 -117 139 -90 143 -55 C 147 -26 168 3 151 45 Q 126 60 102 42 Q 75 62 40 36 C 12 15 11 -29 18 -72 Z','#402337','#e9a9ca',2.5],
+      ['M 48 -95 L 47 -76 C 22 -67 10 -48 5 -15 L 13 83 Q 42 100 78 103 Q 127 102 169 85 L 151 -8 C 145 -47 126 -68 91 -76 L 88 -99 Z','#392339','#f3bdd9',2.8],
+      ['M 47 -76 Q 67 -59 91 -76 M 42 -66 Q 67 -44 97 -68 M 145 14 Q 153 40 154 73 M 30 57 Q 62 72 88 67 M 39 83 Q 77 93 110 83',null,'#d798ba',1.45],
+      ['M 37 -171 C 51 -189 82 -201 107 -178 C 125 -160 124 -134 112 -114 C 101 -96 88 -91 70 -94 C 52 -97 37 -109 29 -122 Q 25 -131 18 -137 Q 30 -142 31 -152 Z','#503044','#ffd9e9',2.7],
+      ['M 23 -149 C 14 -180 36 -207 69 -215 C 106 -225 142 -199 146 -165 Q 154 -132 134 -105 C 126 -88 135 -62 144 -49 C 125 -50 110 -68 111 -92 Q 116 -113 115 -135 C 103 -140 94 -156 91 -174 Q 66 -153 33 -153 L 23 -149 Z','#42243b','#ffd1e4',2.4],
+      ['M 26 -164 Q 54 -186 89 -191 M 94 -200 Q 125 -184 133 -157 M 124 -145 Q 137 -122 127 -96 Q 122 -76 131 -60 M 39 -207 Q 66 -216 88 -211 M 138 -51 Q 138 -18 151 7 M 122 -31 Q 119 -5 134 20',null,'#d395b8',1.3],
+      ['M 42 -144 Q 52 -136 64 -145 M 42 -144 L 38 -148 M 62 -146 L 66 -150 M 36 -121 Q 43 -115 51 -121 M 40 -157 Q 51 -162 63 -157',null,'#ffe8f1',2.1],
+      ['M 67 -127 l 4 -4 M 74 -125 l 4 -4 M 81 -126 l 4 -4',null,'#ffb1ce',2],
+      ['M 109 -112 Q 112 -103 106 -99',null,'#f4c4dd',1.4]
+    ]},
+    {id:'left',shapes:[
+      ['M -74 -101 L -75 -76 C -107 -73 -139 -58 -151 -26 L -168 87 Q -125 105 -82 102 Q -35 103 8 85 L 3 -21 C -4 -50 -19 -68 -48 -76 L -49 -99 Z','#342138','#f4c2db',2.8],
+      ['M -75 -76 Q -62 -61 -48 -76 M -90 -71 Q -62 -42 -35 -71 M -144 18 L -152 82 M -83 82 Q -57 90 -36 84',null,'#d99bbd',1.5],
+      ['M -124 -153 C -128 -183 -105 -207 -76 -205 C -42 -208 -16 -184 -11 -157 Q -9 -145 0 -137 Q -9 -133 -7 -125 C -9 -109 -27 -93 -49 -91 C -89 -92 -114 -113 -124 -153 Z','#503044','#ffd9e9',2.7],
+      ['M -130 -143 C -143 -151 -146 -169 -137 -189 Q -122 -215 -94 -218 L -101 -226 Q -86 -224 -77 -219 C -39 -229 -8 -205 -1 -177 Q 3 -165 -6 -153 Q -14 -163 -22 -181 C -39 -165 -57 -161 -69 -172 Q -87 -156 -111 -154 L -118 -134 Q -124 -133 -130 -143 Z','#42263b','#ffd1e4',2.6],
+      ['M -136 -175 Q -119 -199 -86 -207 M -77 -207 Q -47 -212 -26 -189 M -109 -165 Q -88 -174 -77 -187 M -70 -171 Q -49 -177 -37 -191 M -25 -184 Q -15 -174 -11 -161',null,'#d797b9',1.55],
+      ['M -124 -148 Q -139 -156 -138 -143 Q -136 -131 -123 -132 M -130 -145 Q -135 -140 -129 -137', '#503044','#edb9d4',1.65],
+      ['M -47 -145 Q -36 -136 -24 -146 M -48 -156 Q -35 -161 -24 -155 M -16 -121 Q -24 -113 -33 -119',null,'#ffe8f1',2.15],
+      ['M -63 -127 l 4 -4 M -56 -125 l 4 -4 M -49 -125 l 4 -4',null,'#ffb1ce',2]
+    ]},
+    {id:'rightArm',shapes:[
+      // The girl's arm rounds his shoulder, with a separate cuff and hand.
+      ['M 131 -57 Q 145 -51 143 -35 C 139 -15 118 0 95 3 C 65 6 29 -8 5 -20 L -81 -42 Q -92 -45 -86 -59 L -69 -67 C -28 -57 13 -43 43 -41 Q 103 -65 131 -57 Z','#4a2944','#f7c4dc',2.8],
+      ['M -80 -43 Q -83 -52 -75 -65 L -66 -62 Q -73 -53 -70 -43 Z','#64384f','#ffd6e8',1.65],
+      ['M -81 -61 Q -93 -75 -106 -71 Q -112 -71 -113 -65 Q -122 -68 -124 -61 Q -125 -56 -119 -51 Q -123 -46 -116 -42 Q -102 -37 -82 -46 Z','#683e52','#ffe1ec',2.1],
+      ['M -115 -61 Q -109 -61 -102 -54 M -118 -52 Q -111 -51 -106 -47 M 126 -46 Q 132 -33 119 -21',null,'#e6aac6',1.35]
+    ]},
+    {id:'leftArm',shapes:[
+      // His arm wraps her waist. The hand stays connected while the arm closes.
+      ['M -132 -53 C -147 -47 -154 -31 -148 -11 C -140 12 -117 28 -87 39 C -41 57 15 55 56 39 L 103 18 Q 116 12 110 0 Q 105 -13 92 -11 L 47 7 Q 2 22 -40 12 Q -78 4 -95 -24 Q -103 -48 -132 -53 Z','#41263a','#f9cde2',2.85],
+      ['M 91 -10 Q 104 -3 104 17 L 94 21 Q 95 4 83 -6 Z','#64384f','#ffdae9',1.65],
+      ['M 103 -8 Q 111 -14 121 -12 Q 129 -7 125 -2 Q 134 2 128 10 Q 131 16 122 21 Q 113 26 103 20 Q 108 9 103 -8 Z','#683e52','#ffe5ee',2.1],
+      ['M 124 -2 Q 118 2 114 6 M 126 10 Q 120 13 116 15 M -130 -37 Q -137 -14 -114 8 M -113 21 Q -87 37 -60 40',null,'#e5a7c3',1.4]
+    ]}
+  ];
+  for(const layer of hugLayers) layer.shapes=layer.shapes.map(([p,fill,stroke,width])=>({path:new Path2D(p),fill,stroke,width}));
+  function drawHugLayer(c,layer){
+    c.lineJoin='round';c.lineCap='round';
+    for(const shape of layer.shapes){
+      if(shape.fill){c.fillStyle=shape.fill;c.fill(shape.path)}
+      if(shape.stroke){c.strokeStyle=shape.stroke;c.lineWidth=shape.width;c.stroke(shape.path)}
+    }
+  }
+  const hugW=560,hugH=480,hugOX=280,hugOY=240;
+  const hugMasks=hugLayers.map(layer=>{
+    const m=surface(hugW,hugH);
+    m.translate(hugOX,hugOY);drawHugLayer(m,layer);
+    return m.getImageData(0,0,hugW,hugH).data;
+  });
+  const hug=[];
+  function matchBlush(r,g,b){
+    let best=19,err=Infinity;
+    for(let k=19;k<palette.length;k++){
+      let p=paletteRGB[k],v=(r-p[0])**2+(g-p[1])**2+(b-p[2])**2;
+      if(v<err){best=k;err=v}
+    }
+    return best;
+  }
+  for(let yy=4;yy<hugH;yy+=5.8)for(let xx=4;xx<hugW;xx+=5.2){
+    const k=(Math.floor(yy)*hugW+Math.floor(xx))*4;
+    let source=-1;
+    for(let g=hugMasks.length-1;g>=0;g--)if(hugMasks[g][k+3]>100){source=g;break}
+    if(source<0)continue;
+    const data=hugMasks[source],luma=(data[k]+data[k+1]+data[k+2])/3,outline=luma>143;
+    if(!outline&&rng()<.69)continue;
+    const layer=hugLayers[source].id,x=xx-hugOX,y=yy-hugOY;
+    const isArm=layer.endsWith('Arm'),color=matchBlush(data[k],data[k+1],data[k+2]);
+    hug.push({x,y,ch:outline?(rng()<.2?'✦':'·'):'·',color,size:outline?6.3+rng()*2.7:4.3+rng()*2.3,
+      alpha:outline?.80+rng()*.20:.23+rng()*.26,core:true,kind:'hug',group:layer,
+      order:clamp(isArm?.56+(y+80)/300:(y+228)/480)});
+  }
+  // A little heart constellation above the joined heads.
+  for(let j=0;j<48;j++){
+    const a=TAU*j/48,pt=heartXY(a,1.44);
+    hug.push({x:pt.x,y:pt.y-213,ch:j%8===0?'✦':'·',color:22,size:j%8===0?8:6,alpha:.95,
+      order:.93,core:true,kind:'hug',group:'heart'});
+  }
+  function hugPose(t){
+    const q=t-HUG_START,closer=smooth(5.2,9.15,q),wrap=smooth(5.7,9.5,q),alive=smooth(8.8,11.4,q),
+      breath=2.1*Math.sin((q-9)*1.47)*alive, sway=.006*Math.sin((q-9)*1.1)*alive;
+    function motion(px,py,angle,dx,dy){return {px,py,angle,c:Math.cos(angle),s:Math.sin(angle),dx,dy}}
+    return {
+      left:motion(-65,89,mix(-.035,.009,closer)+sway,-16*(1-closer),breath),
+      right:motion(65,89,mix(.035,-.009,closer)+sway,16*(1-closer),breath),
+      leftArm:motion(-125,-42,.32*(1-wrap)+sway,-16*(1-closer),breath),
+      rightArm:motion(126,-50,-.32*(1-wrap)+sway,16*(1-closer),breath),
+      heart:motion(0,-226,0,0,-1.8*Math.sin(q*1.7))
+    };
+  }
+  let hPose=null;
+  function hugPoint(target){
+    const m=hPose?.[target.group];
+    if(!m)return {x:target.x,y:target.y};
+    let x=target.x-m.px,y=target.y-m.py;
+    return {x:m.px+m.dx+x*m.c-y*m.s,y:m.py+m.dy+x*m.s+y*m.c};
+  }
+  function coupleArt(t){
+    const q=t-HUG_START,appear=smooth(4.8,7.5,q),warm=smooth(5,10,q);
+    if(appear<.002)return;
+    glow(0,-64,252,'#ffc3e134',warm*.54);
+    glow(0,-116,151,'#ffe1ef35',warm*.55);
+    // Layered tracing becomes visible only after the particles have formed the figures.
+    for(const layer of hugLayers){
+      const m=hPose[layer.id];ctx.save();ctx.translate(m.px+m.dx,m.py+m.dy);ctx.rotate(m.angle);ctx.translate(-m.px,-m.py);
+      ctx.globalAlpha=appear*.88;
+      ctx.shadowColor='#ffc9e493';ctx.shadowBlur=4.4*scale;
+      drawHugLayer(ctx,layer);ctx.restore();
+    }
+  }
+  const hugFloat=Array.from({length:40},()=>({angle:rng()*TAU,phase:rng(),size:3+rng()*10,speed:.05+rng()*.08}));
+  function smallHeart(x,y,s,color,alpha){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.globalAlpha=alpha;ctx.fillStyle=color;
+    ctx.beginPath();ctx.moveTo(0,4);ctx.bezierCurveTo(-12,-3,-8,-12,0,-6);
+    ctx.bezierCurveTo(8,-12,12,-3,0,4);ctx.fill();ctx.restore();
+  }
+  function hugAtmosphere(t){
+    const q=t-HUG_START,a=smooth(4.4,10.6,q);if(a<.002)return;
+    for(const p of hugFloat){
+      const f=(p.phase+q*p.speed)%1;
+      const x=Math.cos(p.angle)*mix(100,247,f)+Math.sin(q*.7+p.phase*TAU)*12;
+      const y=mix(104,-258,f)+Math.sin(p.angle)*28,visible=a*Math.sin(Math.PI*f)**1.8;
+      if(p.phase>.65){
+        glow(x,y,p.size*2.2,'#ffc3df35',visible*.24);
+        smallHeart(x,y,p.size/8,'#ffd7e9',visible*.52);
+      }else spark(x,y,p.size*.28,'#ffe4ed',visible*.82);
+    }
+    // A warm shimmer follows their hands as the embrace closes.
+    const beat=.57+.43*Math.sin(q*2.5);
+    glow(-106,-48,31,'#ffe4f075',a*beat*.7);
+    glow(111,12,31,'#ffcce67b',a*beat*.7);
+    const arc=smooth(8,10.7,q);
+    for(let j=0;j<64;j++){
+      let ang=q*.52+j/64*TAU,rr=195+8*Math.sin(j*.47+q*.8),x=Math.cos(ang)*rr,y=Math.sin(ang)*rr*.74-48;
+      const v=.5+.5*Math.cos(j*.52-q*1.7);
+      if(v>.72)spark(x,y,1.6+v*1.4,'#ffdbec',arc*v*.54);
+    }
+  }
+
+  const N=Math.max(rose.length,heart.length,tree.length,hug.length);
   function fillTargets(targets,stage){
     let result=targets.slice();
     for(let j=result.length;j<N;j++){
       let a=rng()*TAU,r;
       if(stage==='heart')r=253+Math.pow(rng(),.6)*93;
       else if(stage==='winter')r=225+rng()*130;
+      else if(stage==='hug')r=225+rng()*105;
       else r=248+rng()*60;
       result.push({x:Math.cos(a)*r,y:Math.sin(a)*r*.94,ch:j%23===0?'✦':'·',
-        color:stage==='winter'?(j%3?13:7):(j%5?3:7),size:3.7+rng()*5.2,
+        color:stage==='winter'?(j%3?13:7):stage==='hug'?(j%3?21:23):(j%5?3:7),size:3.7+rng()*5.2,
         alpha:.09+rng()*.20,order:rng()*.8,core:false,kind:'halo'});
     }
     return result.sort((a,b)=>Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x)||Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
   }
-  const a=fillTargets(rose,'rose'),b=fillTargets(heart,'heart'),d=fillTargets(tree,'winter');
+  const a=fillTargets(rose,'rose'),b=fillTargets(heart,'heart'),d=fillTargets(tree,'winter'),hTargets=fillTargets(hug,'hug');
   const agents=a.map((p,i)=>({
-    rose:p,heart:b[i],tree:d[i],lane:(rng()-.5)*190, drift:(rng()-.5)*80,
+    rose:p,heart:b[i],tree:d[i],hug:hTargets[i],lane:(rng()-.5)*190, drift:(rng()-.5)*80,
     spin:rng()>.5?1:-1,phi:rng()*TAU,random:rng(),
     born:.95+p.order*7.2+rng()*.65, duration:1.65+rng()*1.45,
     toHeart:.05+b[i].order*4.15+rng()*.65,heartDuration:1.55+rng()*1.6,
-    toTree:.06+d[i].order*4.15+rng()*.65,treeDuration:1.75+rng()*1.3
+    toTree:.06+d[i].order*4.15+rng()*.65,treeDuration:1.75+rng()*1.3,
+    toHug:.08+hTargets[i].order*4.05+rng()*.60,hugDuration:1.65+rng()*1.45
   }));
   const stars=Array.from({length:115},()=>({x:(rng()-.5)*780,y:(rng()-.5)*1120,r:.38+rng()*1.2,p:rng()*TAU}));
   const sparks=Array.from({length:84},()=>({a:rng()*TAU,r:234+rng()*104,p:rng()*TAU,r2:.5+rng()*2.5}));
   const snow=Array.from({length:95},()=>({x:(rng()-.5)*780,y:rng()*1120,v:8+rng()*28,r:.55+rng()*1.5,p:rng()*TAU}));
   const fireworkDefs=[[-215,-229,1.4,107,7],[215,-165,2.6,103,14],[-177,-67,4.4,89,6],[187,-272,5.7,80,15]];
   const fireworks=fireworkDefs.map(([x,y,t,r,color])=>({x,y,t,r,color,bits:Array.from({length:56},()=>({a:rng()*TAU,v:.52+rng()*.58,p:rng()*TAU}))}));
-  const ROSE_END=12.8,HEART_END=23.0,MSG_START=33.0,MSG_END=36.6,END=37.7;
+  const ROSE_END=12.8,HEART_END=23.0,MSG_START=33.0,MSG_END=36.7,HUG_START=39.3,END=51.3;
   function backdrop(t,winter){
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=1;ctx.fillStyle='#06040a';ctx.fillRect(0,0,w,h);
     const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.68);
-    bg.addColorStop(0,winter?'#1a1021':'#17091a');bg.addColorStop(.44,'#0c0710');bg.addColorStop(1,'#050309');
+    bg.addColorStop(0,winter?'#1a1021':t>=HUG_START?'#221020':'#17091a');bg.addColorStop(.44,'#0c0710');bg.addColorStop(1,'#050309');
     ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
     ctx.translate(cx,cy);ctx.scale(scale,scale);
     for(const st of stars)dot(st.x,st.y,st.r,'#ecd8ed',.04+.17*(.5+.5*Math.sin(t*.4+st.p)));
@@ -193,7 +337,7 @@
     }
   }
   function finalSnow(t){
-    let a=smooth(28.3,32.1,t);
+    let a=smooth(28.3,32.1,t)*(1-smooth(HUG_START,HUG_START+3.2,t));
     if(a<.002)return;
     for(const f of snow){
       let y=(f.y+t*f.v)%1120-540,x=f.x+Math.sin(t*.43+f.p)*13;
@@ -216,14 +360,14 @@
   function sceneGlow(t){
     const roseA=smooth(2.5,10,t)*(1-smooth(ROSE_END,ROSE_END+3.8,t));
     const heartA=smooth(ROSE_END+2,ROSE_END+6.9,t)*(1-smooth(HEART_END,HEART_END+3.5,t));
-    const treeA=smooth(HEART_END+2,HEART_END+7.1,t);
+    const treeA=smooth(HEART_END+2,HEART_END+7.1,t)*(1-smooth(HUG_START,HUG_START+3.2,t));
     glow(0,0,317,'#b6246329',roseA*.9);
     glow(0,0,300,'#dd367336',heartA*.9);
     glow(0,-2,89,'#ff5b9b33',heartA);
     glow(0,-47,290,'#e0a75426',treeA);
     glow(0,99,145,'#b67b5e20',treeA);
     if(treeA>.1){
-      const st=smooth(HEART_END+5.3,HEART_END+7.8,t);
+      const st=smooth(HEART_END+5.3,HEART_END+7.8,t)*(1-smooth(HUG_START,HUG_START+3.2,t));
       glow(0,-225,56,'#ffd99555',st);spark(0,-225,18+Math.sin(t*1.9)*2,'#fff0cd',st*.88);
     }
     for(const p of sparks){
@@ -239,13 +383,16 @@
       from={x:p.lane,y:emitterY+3,ch:codeChars[Math.floor(p.random*codeChars.length)],color:p.random>.55?17:5,size:6.5,alpha:.0};
       to=p.rose;delay=p.born;duration=p.duration;local=t;
     }else if(stage===1){from=p.rose;to=p.heart;delay=p.toHeart;duration=p.heartDuration;local=t-ROSE_END}
-    else{from=p.heart;to=p.tree;delay=p.toTree;duration=p.treeDuration;local=t-HEART_END}
+    else if(stage===2){from=p.heart;to=p.tree;delay=p.toTree;duration=p.treeDuration;local=t-HEART_END}
+    else {from=p.tree;to=p.hug;delay=p.toHug;duration=p.hugDuration;local=t-HUG_START}
     let raw=(local-delay)/duration;
     if(raw<=0&&spawning)return 0;
     let u=clamp(raw),e=ease(u),wave=Math.sin(Math.PI*u),settled=raw>=1;
-    let x=mix(from.x,to.x,e),y=mix(from.y,to.y,e);
+    let targetX=to.x,targetY=to.y;
+    if(stage===3){const pt=hugPoint(to);targetX=pt.x;targetY=pt.y;}
+    let x=mix(from.x,targetX,e),y=mix(from.y,targetY,e);
     if(u>0&&u<1){
-      const dx=to.x-from.x,dy=to.y-from.y,len=Math.max(1,Math.hypot(dx,dy));
+      const dx=targetX-from.x,dy=targetY-from.y,len=Math.max(1,Math.hypot(dx,dy));
       let bend=(spawning?70:112)+p.random*(spawning?78:104);
       // The arc rotates each stream into its destination before the final snap.
       x+=(-dy/len*p.spin*bend+Math.sin(p.phi+u*TAU)*p.drift*.45)*wave;
@@ -260,7 +407,7 @@
     if(u>0&&u<1)alpha=Math.max(alpha,(spawning?smooth(0,.16,u):1)*(.63+.32*wave));
     if(settled&&!to.core){x+=Math.sin(t*.66+p.phi)*5;y+=Math.cos(t*.56+p.phi)*4;alpha*=.70+.30*Math.sin(t*1.5+p.phi)}
     let ch=(u>.82?to.ch:u<.03?from.ch:codeChars[(Math.floor(t*15+p.phi*20))%codeChars.length]);
-    let clr=u>.67?to.color:u<.12?from.color:stage===2?(p.random>.4?14:7):(p.random>.91?17:6);
+    let clr=u>.67?to.color:u<.12?from.color:stage===3?(p.random>.4?22:23):stage===2?(p.random>.4?14:7):(p.random>.91?17:6);
     let size=mix(from.size,to.size,e);
     if(!settled&&u>0&&p.random>.92){
       const trail=spawning?11:16;
@@ -275,16 +422,16 @@
     glyph(ch,clr,x,y,size,alpha);
     return settled&&to.core?1:0;
   }
-  const exactOne='С новым годом Кариша,',exactTwo='я тебя очень люблю';
+  const exactOne='С новым годом Кариша,',exactTwo='я тебя очень сильно люблю<3';
   function typed(t,phrase,speed=18){return phrase.slice(0,Math.max(0,Math.floor(t*speed)))}
   function terminal(t,stage,n){
     const l=typed(t,'python karisha.py',22);if(launch.textContent!==l)launch.textContent=l;
-    let local=stage===0?t:stage===1?t-ROSE_END:t-HEART_END;
-    let phrase=stage===0?(t<1.9?'import love':'rose = love.compile_flower()'):stage===1?'heart = rose.morph("I LOVE YOU")':'tree = heart.morph(2027)';
+    let local=stage===0?t:stage===1?t-ROSE_END:stage===2?t-HEART_END:t-HUG_START;
+    let phrase=stage===0?(t<1.9?'import love':'rose = love.compile_flower()'):stage===1?'heart = rose.morph("I LOVE YOU")':stage===2?'tree = heart.morph(2027)':'hug = winter.to_love()';
     let line=typed(stage===0&&t>=1.9?t-1.9:local,phrase,19);
     if(cmd.textContent!==line)cmd.textContent=line;
-    let total=stage===0?rose.length:stage===1?heart.length:tree.length, frac=clamp(n/total);
-    const phase=stage===0?'compiling flower':stage===1?'rearranging glyphs':'assembling winter';
+    let total=stage===0?rose.length:stage===1?heart.length:stage===2?tree.length:hug.length, frac=clamp(n/total);
+    const phase=stage===0?'compiling flower':stage===1?'rearranging glyphs':stage===2?'assembling winter':'compiling an embrace';
     if(phaseLabel.textContent!==phase)phaseLabel.textContent=phase;
     let label=n.toLocaleString('en-US')+' / '+total.toLocaleString('en-US');
     if(counter.textContent!==label)counter.textContent=label;
@@ -302,7 +449,7 @@
     let t2=vis?typed(t-MSG_START-1.63,exactTwo,15):'';
     if(line1.textContent!==t1)line1.textContent=t1;
     if(line2.textContent!==t2)line2.textContent=t2;
-    finalHeart.classList.toggle('reveal',t>=MSG_END);
+    finalHeart.classList.remove('reveal');
     let showReplay=t>=END;
     if(replay.hidden===showReplay){replay.hidden=!showReplay;if(showReplay)requestAnimationFrame(()=>replay.classList.add('show'));else replay.classList.remove('show')}
   }
@@ -315,12 +462,13 @@
     if(now-last<(w<650?25:16))return;
     last=now;
     const t=reduced?END:Math.max(0,(now-start)/1000),
-          stage=t<ROSE_END?0:t<HEART_END?1:2;
+          stage=t<ROSE_END?0:t<HEART_END?1:t<HUG_START?2:3;
     backdrop(t,stage===2);sceneGlow(t);emissionGate(t);
+    if(stage===3){hPose=hugPose(t);coupleArt(t)}
     let settled=0;
     for(const p of agents)settled+=renderAgent(p,t,stage);
     ctx.globalAlpha=1;
-    finalSnow(t);ctx.globalAlpha=1;
+    finalSnow(t);if(stage===3)hugAtmosphere(t);ctx.globalAlpha=1;
     terminal(t,stage,settled);finalText(t);
   }
   replay.addEventListener('click',()=>{start=performance.now();last=0;replay.classList.remove('show');replay.hidden=true;wish.hidden=true;line1.textContent='';line2.textContent='';finalHeart.classList.remove('reveal')});
